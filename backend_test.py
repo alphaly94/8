@@ -124,8 +124,8 @@ class CrazyEightsAPITester:
             validate_response=validate_rules
         )
 
-    def test_new_game(self):
-        """Test creating a new game"""
+    def test_new_game_excludes_special_cards(self):
+        """Test creating a new game excludes special cards from first discard"""
         def validate_new_game(data):
             required_fields = ['id', 'player_hand', 'opponent_hand_count', 'top_card', 
                              'current_suit', 'current_turn', 'deck_count', 'game_over', 'message']
@@ -152,18 +152,25 @@ class CrazyEightsAPITester:
             if data['game_over'] != False:
                 print(f"   New game should not be over, got {data['game_over']}")
                 return False
-                
+            
+            # CRITICAL: Check that first discard card is NOT a special card
+            top_card = data['top_card']
+            special_ranks = ['8', '10', 'A', '7', 'J']
+            if top_card['rank'] in special_ranks:
+                print(f"   FAIL: First discard card should not be special, got {top_card['rank']} of {top_card['suit']}")
+                return False
+            
             # Store game ID for subsequent tests
             self.game_id = data['id']
             print(f"   Game ID: {self.game_id}")
             print(f"   Player cards: {len(data['player_hand'])}")
-            print(f"   Top card: {data['top_card']['rank']} of {data['top_card']['suit']}")
+            print(f"   Top card: {top_card['rank']} of {top_card['suit']} (✓ Not special)")
             print(f"   Current suit: {data['current_suit']}")
             
             return True
         
         return self.run_test(
-            "New Game Creation",
+            "New Game Creation (No Special First Card)",
             "POST",
             "game/new",
             200,
