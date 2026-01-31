@@ -225,7 +225,8 @@ def apply_special_card_effects(game: GameState, card: Card, is_player: bool) -> 
     
     if card.rank == '2' and rules.two_cumulative:
         game.pending_draw_two += 2
-        message_parts.append(f"{player_name} joué un 2 - +{game.pending_draw_two} cartes à piocher !")
+        target = "L'ordinateur doit" if is_player else "Vous devez"
+        message_parts.append(f"{player_name} joué un 2 ! {target} piocher {game.pending_draw_two} cartes ou jouer un 2 !")
     elif card.rank == '10' and rules.ten_replay:
         game.play_again = True
         message_parts.append(f"{player_name} joué un 10 - {'Rejouez' if is_player else 'Il rejoue'} !")
@@ -461,6 +462,16 @@ async def play_card(request: PlayCardRequest):
         game.message += " C'est encore votre tour !"
         return get_game_response(game)
     
+    # If pending +2 from player's 2 card, AI must handle it
+    if game.pending_draw_two > 0:
+        # Check if AI has a 2 to counter
+        if not has_card_rank(game.opponent_hand, '2') or not rules.two_cumulative:
+            # AI must draw all pending cards
+            drawn = draw_cards_from_deck(game, game.pending_draw_two)
+            game.opponent_hand.extend(drawn)
+            game.message += f" L'ordinateur pioche {game.pending_draw_two} cartes !"
+            game.pending_draw_two = 0
+    
     # AI turn
     game.current_turn = "opponent"
     return get_game_response(game)
@@ -487,13 +498,29 @@ def process_single_ai_turn(game: GameState):
     """Process a single AI action"""
     rules = game.settings.rules
     
-    # Handle pending +2
+    # Handle pending +2 - AI must counter with 2 or draw
     if game.pending_draw_two > 0:
-        if has_card_rank(game.opponent_hand, '2') and rules.two_cumulative:
-            # AI can counter with 2
-            pass
+        two_cards = [c for c in game.opponent_hand if c.rank == '2']
+        if two_cards and rules.two_cumulative:
+            # AI counters with a 2
+            ai_card = two_cards[0]
+            for i, c in enumerate(game.opponent_hand):
+                if c.suit == ai_card.suit and c.rank == ai_card.rank:
+                    game.opponent_hand.pop(i)
+                    break
+            game.discard_pile.append(ai_card)
+            game.current_suit = ai_card.suit
+            game.pending_draw_two += 2
+            game.message = f"L'ordinateur contre avec un 2 ! Vous devez piocher {game.pending_draw_two} cartes ou jouer un 2 !"
+            
+            if len(game.opponent_hand) == 0:
+                check_round_winner(game, "opponent")
+                return
+            
+            game.current_turn = "player"
+            return
         else:
-            # AI must draw
+            # AI must draw all
             drawn = draw_cards_from_deck(game, game.pending_draw_two)
             game.opponent_hand.extend(drawn)
             game.message = f"L'ordinateur pioche {game.pending_draw_two} cartes !"
