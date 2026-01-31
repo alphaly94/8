@@ -92,7 +92,7 @@
     flex-wrap: wrap;
     gap: 0.25rem;
     max-width: 100%;
-    padding: 0 0.5rem;
+    padding: 0 0.25rem;
 }
 
 .player-hand-responsive .card-item {
@@ -104,10 +104,10 @@
     cursor: grabbing;
 }
 
-/* Adjust card sizes for many cards */
-@media (max-width: 768px) {
+/* Stack cards on mobile when many */
+@media (max-width: 480px) {
     .player-hand-responsive {
-        gap: 0.15rem;
+        gap: 0.125rem;
     }
 }
 
@@ -121,11 +121,17 @@
 }
 
 .opponent-hand > div {
-    margin-left: -2rem;
+    margin-left: -2.5rem;
 }
 
 .opponent-hand > div:first-child {
     margin-left: 0;
+}
+
+@media (max-width: 480px) {
+    .opponent-hand > div {
+        margin-left: -2rem;
+    }
 }
 
 /* HUD - Now just top bar */
