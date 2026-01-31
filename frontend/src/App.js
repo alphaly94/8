@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { Toaster, toast } from 'sonner';
-import { RefreshCw, Trophy, User, Monitor } from 'lucide-react';
+import { RefreshCw, Trophy, User, Monitor, HelpCircle, X } from 'lucide-react';
 import Card from './components/Card';
 import GameTable from './components/GameTable';
 import SuitSelector from './components/SuitSelector';
@@ -11,12 +11,21 @@ import '@/App.css';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+const SPECIAL_CARDS_INFO = [
+  { card: "8", effect: "Joker - Choisissez la couleur", emoji: "🃏", color: "text-violet-500" },
+  { card: "10", effect: "Rejouez immédiatement", emoji: "🔄", color: "text-cyan-500" },
+  { card: "As", effect: "L'adversaire pioche 2 cartes (sauf s'il a un As)", emoji: "⬆️", color: "text-rose-500" },
+  { card: "7", effect: "Saute le tour du suivant", emoji: "⏭️", color: "text-amber-500" },
+  { card: "Valet", effect: "Change le sens du jeu", emoji: "↩️", color: "text-emerald-500" }
+];
+
 function App() {
   const [gameState, setGameState] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showSuitSelector, setShowSuitSelector] = useState(false);
   const [pendingCard, setPendingCard] = useState(null);
   const [scores, setScores] = useState({ player_wins: 0, opponent_wins: 0, games_played: 0 });
+  const [showRules, setShowRules] = useState(false);
 
   // Fetch global scores
   const fetchScores = useCallback(async () => {
@@ -89,14 +98,15 @@ function App() {
     }
   }, [pendingCard, playCard]);
 
-  // Draw a card
-  const drawCard = useCallback(async () => {
+  // Draw a card (force_draw allows drawing even with playable cards)
+  const drawCard = useCallback(async (forceDraw = false) => {
     if (!gameState || gameState.game_over || loading) return;
 
     setLoading(true);
     try {
       const response = await axios.post(`${API}/game/draw`, {
-        game_id: gameState.id
+        game_id: gameState.id,
+        force_draw: forceDraw
       });
       setGameState(response.data);
       
@@ -127,14 +137,10 @@ function App() {
     return false;
   }, [gameState]);
 
-  // Check if player can draw
-  const canDraw = useCallback(() => {
-    if (!gameState || gameState.game_over || gameState.current_turn !== 'player') return false;
-    
-    // Check if any card is playable
-    const hasPlayableCard = gameState.player_hand.some(card => canPlayCard(card));
-    return !hasPlayableCard;
-  }, [gameState, canPlayCard]);
+  // Check if it's player's turn
+  const isPlayerTurn = useCallback(() => {
+    return gameState && !gameState.game_over && gameState.current_turn === 'player';
+  }, [gameState]);
 
   // Initialize game on mount
   useEffect(() => {
@@ -164,6 +170,54 @@ function App() {
         }}
       />
 
+      {/* Rules Modal */}
+      <AnimatePresence>
+        {showRules && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50"
+              onClick={() => setShowRules(false)}
+            />
+            <motion.div
+              data-testid="rules-modal"
+              initial={{ opacity: 0, scale: 0.8, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.8, y: 20 }}
+              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 modal-glass max-w-md w-full mx-4"
+            >
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-black text-slate-800">Règles Spéciales</h2>
+                <button 
+                  onClick={() => setShowRules(false)}
+                  className="p-2 hover:bg-slate-100 rounded-full transition-colors"
+                >
+                  <X className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+              <div className="space-y-3">
+                {SPECIAL_CARDS_INFO.map((rule) => (
+                  <div key={rule.card} className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100">
+                    <span className="text-2xl">{rule.emoji}</span>
+                    <div>
+                      <span className={`font-black ${rule.color}`}>{rule.card}</span>
+                      <p className="text-sm text-slate-600">{rule.effect}</p>
+                    </div>
+                  </div>
+                ))}
+                <div className="mt-4 p-3 bg-violet-50 rounded-xl border border-violet-200">
+                  <p className="text-sm text-violet-700 font-medium">
+                    💡 Astuce : Vous pouvez piocher même si vous avez une carte jouable !
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
       {/* HUD Layer */}
       <div className="hud-layer">
         <div className="score-pill">
@@ -174,6 +228,16 @@ function App() {
           <Monitor className="w-4 h-4 text-slate-500" />
           <span>IA: {scores.opponent_wins}</span>
         </div>
+        <motion.button
+          data-testid="rules-btn"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => setShowRules(true)}
+          className="score-pill cursor-pointer hover:bg-violet-50 transition-colors"
+        >
+          <HelpCircle className="w-4 h-4 text-violet-500" />
+          <span>Règles</span>
+        </motion.button>
         <motion.button
           data-testid="new-game-btn"
           whileHover={{ scale: 1.05 }}
@@ -221,8 +285,8 @@ function App() {
               topCard={gameState.top_card}
               currentSuit={gameState.current_suit}
               deckCount={gameState.deck_count}
-              onDrawCard={drawCard}
-              canDraw={canDraw()}
+              onDrawCard={() => drawCard(true)}
+              canDraw={isPlayerTurn()}
             />
           </div>
 
@@ -239,7 +303,7 @@ function App() {
                 data-testid="game-message"
                 className={`
                   px-6 py-3 rounded-full font-bold text-sm md:text-base
-                  backdrop-blur-sm shadow-lg
+                  backdrop-blur-sm shadow-lg max-w-lg text-center
                   ${gameState.game_over 
                     ? (gameState.winner === 'player' 
                       ? 'bg-emerald-100 text-emerald-700 border-2 border-emerald-300' 
