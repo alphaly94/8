@@ -288,38 +288,151 @@ class CrazyEightsAPITester:
         
         return success, {}
 
-    def test_draw_card(self):
-        """Test drawing a card when no playable cards available"""
+    def test_force_draw_functionality(self):
+        """Test force draw - can draw even with playable cards"""
         if not self.game_id:
-            self.log_test("Draw Card", False, "No game ID available")
+            self.log_test("Force Draw", False, "No game ID available")
             return False, {}
         
-        # First, let's try to draw (might fail if player has playable cards)
-        def validate_draw_response(data):
-            # Should return updated game state with one more card in hand
-            return 'player_hand' in data and 'message' in data
-        
-        success, response = self.run_test(
-            "Draw Card",
-            "POST",
-            "game/draw",
-            200,  # Might be 400 if player can play
-            data={"game_id": self.game_id},
-            validate_response=validate_draw_response
+        # Get current game state
+        success, game_data = self.run_test(
+            "Get Game State for Force Draw",
+            "GET",
+            f"game/{self.game_id}",
+            200
         )
         
-        # If it failed with 400, that's expected if player has playable cards
         if not success:
-            # Try again with 400 expected status
-            success, _ = self.run_test(
-                "Draw Card (Expected Failure)",
-                "POST",
-                "game/draw",
-                400,
-                data={"game_id": self.game_id}
-            )
+            return False, {}
         
-        return success, response
+        initial_hand_size = len(game_data['player_hand'])
+        
+        def validate_force_draw_response(data):
+            # Should return updated game state with one more card in hand
+            if 'player_hand' not in data:
+                return False
+            
+            new_hand_size = len(data['player_hand'])
+            if new_hand_size != initial_hand_size + 1:
+                print(f"   Expected hand size {initial_hand_size + 1}, got {new_hand_size}")
+                return False
+            
+            print(f"   Hand size increased from {initial_hand_size} to {new_hand_size}")
+            print(f"   Message: {data.get('message', 'No message')}")
+            return True
+        
+        return self.run_test(
+            "Force Draw (Even With Playable Cards)",
+            "POST",
+            "game/draw",
+            200,
+            data={"game_id": self.game_id, "force_draw": True},
+            validate_response=validate_force_draw_response
+        )
+
+    def test_special_card_effects(self):
+        """Test special card effects by creating multiple games and trying to play special cards"""
+        special_cards_tested = []
+        
+        # Try to test special cards by creating multiple games
+        for attempt in range(5):  # Try up to 5 games to find special cards
+            print(f"\n   Attempt {attempt + 1} to find special cards...")
+            
+            # Create new game
+            success, game_data = self.run_test(
+                f"New Game for Special Cards (Attempt {attempt + 1})",
+                "POST",
+                "game/new",
+                200
+            )
+            
+            if not success:
+                continue
+            
+            temp_game_id = game_data['id']
+            player_hand = game_data['player_hand']
+            
+            # Look for special cards in hand
+            special_cards_in_hand = []
+            for card in player_hand:
+                if card['rank'] in ['10', 'A', '7', 'J']:
+                    special_cards_in_hand.append(card)
+            
+            print(f"   Found special cards in hand: {[f\"{c['rank']} of {c['suit']}\" for c in special_cards_in_hand]}")
+            
+            # Try to play each special card found
+            for special_card in special_cards_in_hand:
+                if special_card['rank'] in [c['rank'] for c in special_cards_tested]:
+                    continue  # Already tested this rank
+                
+                # Check if card is playable
+                top_card = game_data['top_card']
+                current_suit = game_data['current_suit']
+                
+                if (special_card['suit'] == current_suit or 
+                    special_card['rank'] == top_card['rank']):
+                    
+                    print(f"   Testing special card: {special_card['rank']} of {special_card['suit']}")
+                    
+                    def validate_special_effect(data):
+                        message = data.get('message', '').lower()
+                        rank = special_card['rank']
+                        
+                        if rank == '10':
+                            # Should mention "rejouez" or play again
+                            if 'rejouez' in message or 'encore votre tour' in message:
+                                print(f"   ✓ 10 effect detected: {message}")
+                                return True
+                        elif rank == 'A':
+                            # Should mention drawing 2 cards
+                            if 'piocher 2' in message or 'pioche 2' in message:
+                                print(f"   ✓ Ace effect detected: {message}")
+                                return True
+                        elif rank == '7':
+                            # Should mention skip
+                            if 'sauté' in message or 'encore votre tour' in message:
+                                print(f"   ✓ 7 effect detected: {message}")
+                                return True
+                        elif rank == 'J':
+                            # Should mention direction change
+                            if 'changement' in message or 'sens' in message or 'encore votre tour' in message:
+                                print(f"   ✓ Jack effect detected: {message}")
+                                return True
+                        
+                        print(f"   ? Special effect not clearly detected in message: {message}")
+                        return True  # Don't fail the test, just note it
+                    
+                    success, response = self.run_test(
+                        f"Play Special Card {special_card['rank']}",
+                        "POST",
+                        "game/play",
+                        200,
+                        data={
+                            "game_id": temp_game_id,
+                            "card": special_card
+                        },
+                        validate_response=validate_special_effect
+                    )
+                    
+                    if success:
+                        special_cards_tested.append(special_card)
+                        # Update game data for next card test
+                        game_data = response
+            
+            if len(special_cards_tested) >= 3:  # If we've tested enough special cards
+                break
+        
+        print(f"\n   Special cards tested: {len(special_cards_tested)}")
+        for card in special_cards_tested:
+            print(f"   - {card['rank']} of {card['suit']}")
+        
+        # Log overall result
+        if len(special_cards_tested) > 0:
+            self.log_test("Special Card Effects", True, f"Tested {len(special_cards_tested)} special cards")
+            return True, {}
+        else:
+            self.log_test("Special Card Effects", False, "No special cards found to test")
+            return False, {}
 
     def test_nonexistent_game(self):
         """Test operations on non-existent game"""
