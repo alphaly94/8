@@ -83,17 +83,45 @@ class CrazyEightsAPITester:
             self.log_test(name, False, f"Request error: {str(e)}")
             return False, {}
 
-    def test_api_root(self):
-        """Test API root endpoint"""
-        def validate_root(data):
-            return isinstance(data, dict) and 'message' in data
+    def test_rules_endpoint(self):
+        """Test /api/rules endpoint returns special card rules"""
+        def validate_rules(data):
+            if 'rules' not in data:
+                print("   Missing 'rules' field")
+                return False
+            
+            rules = data['rules']
+            if not isinstance(rules, list):
+                print("   Rules should be a list")
+                return False
+            
+            # Check for required special cards
+            expected_cards = ['8', '10', 'As', '7', 'Valet']
+            found_cards = [rule['card'] for rule in rules]
+            
+            for card in expected_cards:
+                if card not in found_cards:
+                    print(f"   Missing rule for card: {card}")
+                    return False
+            
+            # Validate rule structure
+            for rule in rules:
+                if not all(key in rule for key in ['card', 'effect', 'emoji']):
+                    print(f"   Rule missing required fields: {rule}")
+                    return False
+            
+            print(f"   Found {len(rules)} special card rules")
+            for rule in rules:
+                print(f"   - {rule['card']}: {rule['effect']} {rule['emoji']}")
+            
+            return True
         
         return self.run_test(
-            "API Root",
+            "Rules Endpoint",
             "GET",
-            "",
+            "rules",
             200,
-            validate_response=validate_root
+            validate_response=validate_rules
         )
 
     def test_new_game(self):
