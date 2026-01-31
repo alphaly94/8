@@ -31,19 +31,12 @@ export const Card = ({
     return (
       <motion.div
         data-testid={`card-facedown`}
-        initial={{ y: -200, opacity: 0, rotateY: 180 }}
-        animate={{ y: 0, opacity: 1, rotateY: 0 }}
-        transition={{ 
-          type: 'spring', 
-          stiffness: 200, 
-          damping: 20,
-          delay: delay * 0.1 
-        }}
-        className="relative w-16 h-24 md:w-20 md:h-32 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 border-2 border-violet-400 shadow-lg select-none cursor-default flex items-center justify-center"
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 20, delay: delay * 0.05 }}
+        className="relative w-10 h-14 md:w-12 md:h-18 lg:w-14 lg:h-20 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 border border-violet-400 shadow-md select-none flex items-center justify-center"
       >
-        <div className="absolute inset-2 border-2 border-white/30 rounded-lg flex items-center justify-center">
-          <span className="text-white/50 text-2xl font-bold">8</span>
-        </div>
+        <span className="text-white/50 text-sm font-bold">8</span>
       </motion.div>
     );
   }
@@ -51,29 +44,19 @@ export const Card = ({
   return (
     <motion.div
       data-testid={`card-${suit}-${rank}`}
-      initial={{ y: -200, opacity: 0, rotateY: 180 }}
-      animate={{ y: 0, opacity: 1, rotateY: 0 }}
-      whileHover={isInHand && isPlayable ? { 
-        y: -20, 
-        scale: 1.1, 
-        zIndex: 100,
-        transition: { type: 'spring', stiffness: 400, damping: 25 }
-      } : {}}
+      initial={{ y: -50, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      whileHover={isInHand && isPlayable ? { y: -12, scale: 1.08, zIndex: 100 } : {}}
       whileTap={isPlayable ? { scale: 0.95 } : {}}
-      transition={{ 
-        type: 'spring', 
-        stiffness: 200, 
-        damping: 20,
-        delay: delay * 0.1 
-      }}
+      transition={{ type: 'spring', stiffness: 300, damping: 25, delay: delay * 0.03 }}
       onClick={isPlayable ? onClick : undefined}
       style={{ zIndex: isInHand ? 1 : 'auto' }}
       className={`
-        relative w-16 h-24 md:w-20 md:h-32 rounded-xl bg-white shadow-lg 
-        border-2 border-slate-100 flex flex-col justify-between p-1.5 md:p-2 
-        select-none transition-shadow
-        ${isPlayable && isInHand ? 'cursor-pointer hover:shadow-[0_20px_50px_-12px_rgba(139,92,246,0.3)] hover:border-violet-300 hover:z-50' : 'cursor-default'}
-        ${!isPlayable && isInHand ? 'opacity-60' : ''}
+        relative w-12 h-16 md:w-14 md:h-20 lg:w-16 lg:h-24 rounded-lg bg-white shadow-md 
+        border border-slate-200 flex flex-col justify-between p-1 md:p-1.5
+        select-none transition-all
+        ${isPlayable && isInHand ? 'cursor-pointer hover:shadow-lg hover:border-violet-300 hover:z-50' : 'cursor-default'}
+        ${!isPlayable && isInHand ? 'opacity-50 grayscale-[30%]' : ''}
       `}
     >
       {/* Top left rank and suit */}
