@@ -92,10 +92,30 @@ export const Card = ({
         <span className="text-base md:text-lg">{suitSymbol}</span>
       </div>
 
-      {/* Wild card indicator for 8s */}
+      {/* Special card indicators */}
       {rank === '8' && (
         <div className="absolute -top-1 -right-1 w-5 h-5 md:w-6 md:h-6 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-full flex items-center justify-center shadow-md">
           <span className="text-white text-xs font-bold">★</span>
+        </div>
+      )}
+      {rank === '10' && (
+        <div className="absolute -top-1 -right-1 w-5 h-5 md:w-6 md:h-6 bg-gradient-to-br from-cyan-400 to-cyan-600 rounded-full flex items-center justify-center shadow-md">
+          <span className="text-white text-xs font-bold">↻</span>
+        </div>
+      )}
+      {rank === 'A' && (
+        <div className="absolute -top-1 -right-1 w-5 h-5 md:w-6 md:h-6 bg-gradient-to-br from-rose-400 to-rose-600 rounded-full flex items-center justify-center shadow-md">
+          <span className="text-white text-xs font-bold">+2</span>
+        </div>
+      )}
+      {rank === '7' && (
+        <div className="absolute -top-1 -right-1 w-5 h-5 md:w-6 md:h-6 bg-gradient-to-br from-amber-400 to-amber-600 rounded-full flex items-center justify-center shadow-md">
+          <span className="text-white text-xs font-bold">⏭</span>
+        </div>
+      )}
+      {rank === 'J' && (
+        <div className="absolute -top-1 -right-1 w-5 h-5 md:w-6 md:h-6 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center shadow-md">
+          <span className="text-white text-xs font-bold">↩</span>
         </div>
       )}
     </motion.div>
