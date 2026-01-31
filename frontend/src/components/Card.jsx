@@ -55,7 +55,7 @@ export const Card = ({
       animate={{ y: 0, opacity: 1, rotateY: 0 }}
       whileHover={isInHand && isPlayable ? { 
         y: -20, 
-        scale: 1.05, 
+        scale: 1.1, 
         zIndex: 100,
         transition: { type: 'spring', stiffness: 400, damping: 25 }
       } : {}}
@@ -67,11 +67,12 @@ export const Card = ({
         delay: delay * 0.1 
       }}
       onClick={isPlayable ? onClick : undefined}
+      style={{ zIndex: isInHand ? 1 : 'auto' }}
       className={`
         relative w-16 h-24 md:w-20 md:h-32 rounded-xl bg-white shadow-lg 
         border-2 border-slate-100 flex flex-col justify-between p-1.5 md:p-2 
         select-none transition-shadow
-        ${isPlayable && isInHand ? 'cursor-pointer hover:shadow-[0_20px_50px_-12px_rgba(139,92,246,0.3)] hover:border-violet-300' : 'cursor-default'}
+        ${isPlayable && isInHand ? 'cursor-pointer hover:shadow-[0_20px_50px_-12px_rgba(139,92,246,0.3)] hover:border-violet-300 hover:z-50' : 'cursor-default'}
         ${!isPlayable && isInHand ? 'opacity-60' : ''}
       `}
     >
