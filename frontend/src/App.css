@@ -128,24 +128,41 @@
     margin-left: 0;
 }
 
-/* HUD */
+/* HUD - Now just top bar */
 .hud-layer {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    z-index: 50;
+    display: none;
 }
 
 /* Message bar */
 .message-bar {
     position: absolute;
-    bottom: 25vh;
+    bottom: 22vh;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 40;
+    z-index: 30;
+}
+
+/* Player zone with proper spacing */
+.player-zone {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    min-height: 18vh;
+    padding-bottom: 0.5rem;
+    position: relative;
+    z-index: 10;
+}
+
+/* Opponent zone */
+.opponent-zone {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 12vh;
+    position: relative;
+    z-index: 10;
 }
 
 /* Score pill */
