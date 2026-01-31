@@ -28,7 +28,8 @@ export const GameTable = ({
   currentSuit, 
   deckCount, 
   onDrawCard,
-  canDraw 
+  canDraw,
+  pendingDrawTwo = 0
 }) => {
   const suitSymbol = SUIT_SYMBOLS[currentSuit] || '?';
   const suitColor = SUIT_COLORS[currentSuit] || 'text-slate-800';
@@ -65,9 +66,9 @@ export const GameTable = ({
           <motion.span 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-xs font-bold text-violet-500 mt-1"
+            className={`text-xs font-bold mt-1 ${pendingDrawTwo > 0 ? 'text-rose-500' : 'text-violet-500'}`}
           >
-            Cliquez pour piocher
+            {pendingDrawTwo > 0 ? `Piocher +${pendingDrawTwo} cartes !` : 'Cliquez pour piocher'}
           </motion.span>
         )}
       </div>

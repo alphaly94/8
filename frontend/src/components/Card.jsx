@@ -119,6 +119,11 @@ export const Card = ({
           <span className="text-white text-xs font-bold">↩</span>
         </div>
       )}
+      {rank === '2' && (
+        <div className="absolute -top-1 -right-1 w-5 h-5 md:w-6 md:h-6 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center shadow-md">
+          <span className="text-white text-xs font-bold">+2</span>
+        </div>
+      )}
     </motion.div>
   );
 };
