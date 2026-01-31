@@ -465,13 +465,20 @@ async def play_card(request: PlayCardRequest):
     # If pending +2 from player's 2 card, AI must handle it
     if game.pending_draw_two > 0:
         # Check if AI has a 2 to counter
-        if not has_card_rank(game.opponent_hand, '2') or not rules.two_cumulative:
+        if has_card_rank(game.opponent_hand, '2') and rules.two_cumulative:
+            # AI will counter - let AI turn process it
+            game.current_turn = "opponent"
+            return get_game_response(game)
+        else:
             # AI must draw all pending cards
             drawn = draw_cards_from_deck(game, game.pending_draw_two)
             game.opponent_hand.extend(drawn)
             game.message += f" L'ordinateur pioche {game.pending_draw_two} cartes !"
             game.pending_draw_two = 0
-    
+            # After drawing, it's still player's turn (or AI plays normally)
+            game.current_turn = "opponent"
+            return get_game_response(game)
+
     # AI turn
     game.current_turn = "opponent"
     return get_game_response(game)

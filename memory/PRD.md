@@ -38,9 +38,18 @@ Créer un jeu du 8 américain (Crazy Eights) en français.
   - As = L'adversaire pioche 2 cartes (sauf s'il a un As)
   - 7 = Saute le tour du suivant
   - Valet = Change le sens du jeu
+  - 2 = +2 cartes cumulables (contre-attaque possible avec un autre 2)
 - [x] Possibilité de piocher même avec des cartes jouables
 - [x] Modal des règles avec icônes
 - [x] Badges visuels sur les cartes spéciales
+- [x] **NOUVELLES FONCTIONNALITÉS (Janvier 2026):**
+  - Niveau de difficulté IA (Facile/Moyen/Difficile)
+  - Vitesse de l'IA ajustable (Rapide/Normal/Lent)
+  - Mode Tournoi (best of 2/3/5 manches)
+  - Règles personnalisables (activer/désactiver chaque règle spéciale)
+  - Réorganisation des cartes par glisser-déposer
+  - Effets sonores (avec bouton on/off)
+  - Indicateur visuel "IA réfléchit..."
 
 ## Backlog P0/P1/P2
 
