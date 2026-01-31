@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Comprehensive backend API testing for Crazy Eights card game
-Tests all endpoints: /api/game/new, /api/game/play, /api/game/draw, /api/scores
+Comprehensive backend API testing for Crazy Eights card game with special rules
+Tests: /api/rules, /api/game/new, special card effects (10, A, 7, J), force draw
 """
 
 import requests
