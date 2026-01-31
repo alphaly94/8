@@ -358,7 +358,8 @@ class CrazyEightsAPITester:
                 if card['rank'] in ['10', 'A', '7', 'J']:
                     special_cards_in_hand.append(card)
             
-            print(f"   Found special cards in hand: {[f'{c[\"rank\"]} of {c[\"suit\"]}' for c in special_cards_in_hand]}")
+            special_card_names = [f"{c['rank']} of {c['suit']}" for c in special_cards_in_hand]
+            print(f"   Found special cards in hand: {special_card_names}")
             
             # Try to play each special card found
             for special_card in special_cards_in_hand:
