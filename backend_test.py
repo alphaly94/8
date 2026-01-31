@@ -452,30 +452,36 @@ class CrazyEightsAPITester:
         return success, {}
 
     def run_all_tests(self):
-        """Run all API tests"""
-        print("🎮 Starting Crazy Eights API Tests")
-        print("=" * 50)
+        """Run all API tests for special card rules"""
+        print("🎮 Starting Crazy Eights API Tests - Special Card Rules")
+        print("=" * 60)
         
-        # Test API availability
-        self.test_api_root()
+        # Test rules endpoint
+        self.test_rules_endpoint()
         
         # Test scores endpoint
         self.test_get_scores()
         
-        # Test game creation
-        self.test_new_game()
+        # Test game creation (no special cards in first discard)
+        self.test_new_game_excludes_special_cards()
+        
+        # Test force draw functionality
+        if self.game_id:
+            self.test_force_draw_functionality()
+        
+        # Test special card effects
+        self.test_special_card_effects()
         
         # Test game operations (only if game was created successfully)
         if self.game_id:
             self.test_play_valid_card()
             self.test_play_invalid_card()
-            self.test_draw_card()
         
         # Test error handling
         self.test_nonexistent_game()
         
         # Print summary
-        print("\n" + "=" * 50)
+        print("\n" + "=" * 60)
         print(f"📊 Test Summary: {self.tests_passed}/{self.tests_run} tests passed")
         
         if self.tests_passed == self.tests_run:
