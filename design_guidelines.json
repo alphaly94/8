@@ -1,0 +1,129 @@
+{
+  "identity": {
+    "name": "E1",
+    "persona": "The Anti-AI Designer",
+    "vibe": "Vibrant Play / Dreamscape",
+    "principles": [
+      "Fusion over Imitation: Mix Card Game logic with 'Candy Crush' juiciness.",
+      "Emotion First: Every card play should feel like a 'pop'.",
+      "Content is King: The cards are the heroes. Make them huge and legible.",
+      "Negative Space: Don't clutter the table. Let the cards breathe."
+    ]
+  },
+  "typography": {
+    "primary_font": "Nunito, sans-serif",
+    "secondary_font": "Quicksand, sans-serif",
+    "scale": {
+      "h1": "text-5xl font-black tracking-tight",
+      "h2": "text-3xl font-bold",
+      "body": "text-lg font-medium leading-relaxed",
+      "caption": "text-sm font-bold uppercase tracking-widest opacity-60"
+    },
+    "instructions": "Import 'Nunito' (weights 400, 700, 900) and 'Quicksand' from Google Fonts. Use Nunito for Headings and UI controls, Quicksand for numbers and card text."
+  },
+  "colors": {
+    "palette": {
+      "background": "#FDFBF7",
+      "surface": "#FFFFFF",
+      "primary": "#8B5CF6",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#EC4899",
+      "accent": "#06B6D4",
+      "text_main": "#1E293B",
+      "text_muted": "#64748B",
+      "success": "#10B981",
+      "error": "#EF4444",
+      "card_border": "#E2E8F0"
+    },
+    "gradients": {
+      "card_back": "bg-gradient-to-br from-violet-500 to-fuchsia-500",
+      "background_overlay": "bg-gradient-to-b from-slate-50 to-slate-100"
+    },
+    "usage": {
+      "body_bg": "bg-[#FDFBF7]",
+      "text_primary": "text-slate-900",
+      "button_primary": "bg-violet-500 hover:bg-violet-600 text-white shadow-[0_4px_0_0_#7c3aed] active:shadow-none active:translate-y-[4px] transition-all",
+      "card_surface": "bg-white border-2 border-slate-100 shadow-xl"
+    }
+  },
+  "layout": {
+    "grid_system": "The Floating Table",
+    "structure": {
+      "game_container": "relative h-screen w-full overflow-hidden flex flex-col justify-between p-4 md:p-8 bg-[#FDFBF7]",
+      "opponent_zone": "w-full flex justify-center items-start h-[20vh]",
+      "play_zone": "flex-1 flex items-center justify-center gap-8 relative z-10",
+      "player_zone": "w-full flex justify-center items-end h-[25vh] pb-4",
+      "hud_layer": "absolute top-4 right-4 flex flex-col gap-4 z-50"
+    },
+    "spacing": {
+      "card_overlap": "-space-x-12 hover:space-x-2 transition-all duration-300",
+      "section_gap": "gap-8"
+    }
+  },
+  "components": {
+    "playing_card": {
+      "base": "relative w-24 h-36 md:w-32 md:h-48 rounded-2xl bg-white shadow-lg border-2 border-slate-100 flex flex-col justify-between p-2 select-none transition-transform hover:-translate-y-4 cursor-pointer",
+      "face_down": "bg-gradient-to-br from-violet-500 to-fuchsia-500 border-violet-400",
+      "rank_top": "text-2xl md:text-3xl font-black self-start",
+      "rank_bottom": "text-2xl md:text-3xl font-black self-end rotate-180",
+      "suit_center": "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-6xl opacity-20"
+    },
+    "button": {
+      "playful": "px-8 py-3 rounded-full font-black text-lg uppercase tracking-wide bg-violet-500 text-white shadow-[0_6px_0_0_#6d28d9] hover:bg-violet-400 active:shadow-none active:translate-y-[6px] transition-all"
+    },
+    "modal": {
+      "glass": "bg-white/80 backdrop-blur-xl border border-white/50 shadow-2xl rounded-3xl p-8"
+    },
+    "score_pill": {
+      "base": "px-4 py-2 bg-white rounded-xl shadow-sm border border-slate-100 font-bold text-slate-700 flex items-center gap-2"
+    }
+  },
+  "visual_enhancers": {
+    "shadows": {
+      "card_lift": "shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)]",
+      "soft_glow": "shadow-[0_0_30px_-5px_rgba(139,92,246,0.3)]"
+    },
+    "radius": {
+      "default": "rounded-2xl",
+      "card": "rounded-xl"
+    },
+    "motion": {
+      "card_deal": "initial={{ y: -500, opacity: 0 }} animate={{ y: 0, opacity: 1 }}",
+      "hover_lift": "whileHover={{ y: -20, scale: 1.05, zIndex: 10 }}",
+      "click_press": "whileTap={{ scale: 0.95 }}"
+    }
+  },
+  "assets": {
+    "icons": "Use 'lucide-react' for UI icons (Settings, Refresh, User). For Card Suits, use standard Unicode characters (♥ ♦ ♣ ♠) with specific colors: Hearts/Diamonds = text-rose-500, Clubs/Spades = text-slate-800. OR use Lucide's Heart, Diamond, Club, Spade if available.",
+    "images": {
+      "background_texture": "https://images.unsplash.com/photo-1759031807407-68c066e63bbf?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "game_logo": "Use a playful text-based logo with 'Fredoka' font."
+    }
+  },
+  "accessibility": {
+    "contrast": "Ensure card text (Red/Black) has high contrast against the white card background.",
+    "focus_states": "focus:ring-4 focus:ring-violet-200 focus:outline-none",
+    "reduced_motion": "Respect prefers-reduced-motion by disabling card flying animations."
+  },
+  "tech_stack": {
+    "framework": "React",
+    "styling": "Tailwind CSS",
+    "animation": "Framer Motion (MANDATORY for card movements)",
+    "icons": "lucide-react",
+    "state": "Zustand (recommended for game state) or React Context"
+  },
+  "instructions_to_main_agent": [
+    "1. INSTALL FONTS: Add 'Nunito' and 'Quicksand' to index.html or import in CSS.",
+    "2. SETUP TAILWIND: Update tailwind.config.js with the 'Vibrant Play' colors.",
+    "3. COMPONENT STRATEGY: Build a 'Card' component that takes 'suit', 'rank', and 'isFaceDown' props. It must handle its own hover/click animations.",
+    "4. LAYOUT: Use absolute positioning for the 'Draw Pile' and 'Discard Pile' in the center. Use Flexbox for the hands.",
+    "5. GAME LOGIC VISUALS: When a user cannot play, the 'Draw Pile' should pulse/glow to indicate action.",
+    "6. SUIT SELECTION: When an '8' is played, trigger the Glass Modal for suit selection immediately.",
+    "7. DO NOT use default browser alerts. Use custom Toasts (Sonner) or Modals for game messages."
+  ],
+  "universal_guidelines": {
+    "anti_slop": "Avoid generic 'Bootstrap' looks. Use the custom shadows and border-radii defined.",
+    "dark_mode": "This design is primarily Light Mode (Playful/Daytime). If Dark Mode is required, invert the background to Deep Violet (#2E1065) and Cards to Dark Slate (#1E293B).",
+    "testing": "Add data-testid to all cards (e.g., 'card-player-H-8') and buttons."
+  }
+}
