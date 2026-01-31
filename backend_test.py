@@ -204,10 +204,13 @@ class CrazyEightsAPITester:
             # Should return updated game state
             if 'current_turn' not in data:
                 return False
-            # After player plays, it should be opponent's turn (unless game over)
-            if not data.get('game_over', False) and data['current_turn'] != 'opponent':
-                print(f"   Expected opponent turn after play, got {data['current_turn']}")
+            # After player plays, AI plays automatically, so it should be player's turn again
+            # (unless game is over)
+            if not data.get('game_over', False) and data['current_turn'] != 'player':
+                print(f"   Expected player turn after AI response, got {data['current_turn']}")
                 return False
+            print(f"   Turn after play: {data['current_turn']}")
+            print(f"   Game message: {data.get('message', 'No message')}")
             return True
         
         play_data = {
