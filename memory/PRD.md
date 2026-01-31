@@ -33,16 +33,24 @@ Créer un jeu du 8 américain (Crazy Eights) en français.
 - [x] Interface responsive
 - [x] Modal de sélection de couleur pour les 8
 - [x] Messages de jeu en français
+- [x] **NOUVELLES RÈGLES SPÉCIALES:**
+  - 10 = Rejouez immédiatement
+  - As = L'adversaire pioche 2 cartes (sauf s'il a un As)
+  - 7 = Saute le tour du suivant
+  - Valet = Change le sens du jeu
+- [x] Possibilité de piocher même avec des cartes jouables
+- [x] Modal des règles avec icônes
+- [x] Badges visuels sur les cartes spéciales
 
 ## Backlog P0/P1/P2
 
 ### P0 (Critique) - Complété
-- ✅ Jeu fonctionnel complet
+- ✅ Jeu fonctionnel complet avec règles spéciales
 
 ### P1 (Important)
 - [ ] Mode multijoueur local
 - [ ] Historique des parties
-- [ ] Règles additionnelles (Valet = passer, 2 = +2 cartes)
+- [ ] Carte 2 = +2 cartes cumulables
 
 ### P2 (Nice to have)
 - [ ] Sons et effets sonores
@@ -50,8 +58,9 @@ Créer un jeu du 8 américain (Crazy Eights) en français.
 - [ ] Tutoriel interactif
 - [ ] Classement des joueurs
 - [ ] Avatars personnalisables
+- [ ] Niveaux de difficulté IA
 
 ## Prochaines Actions
-1. Ajouter des variantes de règles (Valet, As, etc.)
-2. Mode multijoueur en ligne
-3. Système de comptes utilisateurs
+1. Mode multijoueur en ligne
+2. Système de comptes utilisateurs
+3. Effets sonores

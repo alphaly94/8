@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import axios from 'axios';
 import { Toaster, toast } from 'sonner';
-import { RefreshCw, Trophy, User, Monitor, HelpCircle, X } from 'lucide-react';
+import { RefreshCw, Trophy, User, Monitor, HelpCircle, X, Settings, Volume2, VolumeX, Play } from 'lucide-react';
 import Card from './components/Card';
 import GameTable from './components/GameTable';
 import SuitSelector from './components/SuitSelector';
@@ -12,12 +12,78 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const SPECIAL_CARDS_INFO = [
-  { card: "8", effect: "Joker - Choisissez la couleur", emoji: "🃏", color: "text-violet-500" },
-  { card: "10", effect: "Rejouez immédiatement", emoji: "🔄", color: "text-cyan-500" },
-  { card: "As", effect: "L'adversaire pioche 2 cartes (sauf s'il a un As)", emoji: "⬆️", color: "text-rose-500" },
-  { card: "7", effect: "Saute le tour du suivant", emoji: "⏭️", color: "text-amber-500" },
-  { card: "Valet", effect: "Change le sens du jeu", emoji: "↩️", color: "text-emerald-500" }
+  { card: "8", effect: "Joker - Choisissez la couleur", emoji: "🃏", color: "text-violet-500", key: "eight_wild" },
+  { card: "10", effect: "Rejouez immédiatement", emoji: "🔄", color: "text-cyan-500", key: "ten_replay" },
+  { card: "As", effect: "L'adversaire pioche 2 cartes (sauf s'il a un As)", emoji: "⬆️", color: "text-rose-500", key: "ace_draw_two" },
+  { card: "7", effect: "Saute le tour du suivant", emoji: "⏭️", color: "text-amber-500", key: "seven_skip" },
+  { card: "Valet", effect: "Change le sens du jeu", emoji: "↩️", color: "text-emerald-500", key: "jack_reverse" },
+  { card: "2", effect: "+2 cartes cumulables", emoji: "➕", color: "text-orange-500", key: "two_cumulative" }
 ];
+
+const DIFFICULTY_OPTIONS = [
+  { value: "easy", label: "Facile", emoji: "😊" },
+  { value: "medium", label: "Moyen", emoji: "🤔" },
+  { value: "hard", label: "Difficile", emoji: "🤖" }
+];
+
+const AI_SPEED_OPTIONS = [
+  { value: 500, label: "Rapide" },
+  { value: 1500, label: "Normal" },
+  { value: 3000, label: "Lent" }
+];
+
+// Sound effects using Web Audio API
+const useSound = () => {
+  const audioContextRef = useRef(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  const initAudio = useCallback(() => {
+    if (!audioContextRef.current) {
+      audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioContextRef.current;
+  }, []);
+
+  const playTone = useCallback((frequency, duration, type = 'sine') => {
+    if (!soundEnabled) return;
+    try {
+      const ctx = initAudio();
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      
+      oscillator.frequency.value = frequency;
+      oscillator.type = type;
+      gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+      
+      oscillator.start(ctx.currentTime);
+      oscillator.stop(ctx.currentTime + duration);
+    } catch (e) {
+      console.log('Audio not supported');
+    }
+  }, [soundEnabled, initAudio]);
+
+  const playCardSound = useCallback(() => playTone(800, 0.1, 'square'), [playTone]);
+  const playDrawSound = useCallback(() => playTone(400, 0.15, 'triangle'), [playTone]);
+  const playWinSound = useCallback(() => {
+    playTone(523, 0.15);
+    setTimeout(() => playTone(659, 0.15), 150);
+    setTimeout(() => playTone(784, 0.3), 300);
+  }, [playTone]);
+  const playLoseSound = useCallback(() => {
+    playTone(400, 0.2);
+    setTimeout(() => playTone(300, 0.3), 200);
+  }, [playTone]);
+  const playSpecialSound = useCallback(() => {
+    playTone(600, 0.1);
+    setTimeout(() => playTone(900, 0.2), 100);
+  }, [playTone]);
+
+  return { soundEnabled, setSoundEnabled, playCardSound, playDrawSound, playWinSound, playLoseSound, playSpecialSound };
+};
 
 function App() {
   const [gameState, setGameState] = useState(null);
@@ -26,8 +92,70 @@ function App() {
   const [pendingCard, setPendingCard] = useState(null);
   const [scores, setScores] = useState({ player_wins: 0, opponent_wins: 0, games_played: 0 });
   const [showRules, setShowRules] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [aiProcessing, setAiProcessing] = useState(false);
+  
+  // Settings state
+  const [settings, setSettings] = useState({
+    ai_difficulty: "medium",
+    ai_delay_ms: 1500,
+    rules: {
+      eight_wild: true,
+      ten_replay: true,
+      ace_draw_two: true,
+      seven_skip: true,
+      jack_reverse: true,
+      two_cumulative: true
+    },
+    tournament_mode: false,
+    rounds_to_win: 3
+  });
 
-  // Fetch global scores
+  const { soundEnabled, setSoundEnabled, playCardSound, playDrawSound, playWinSound, playLoseSound, playSpecialSound } = useSound();
+
+  // Process AI turn with delay
+  const processAiTurn = useCallback(async () => {
+    if (!gameState || gameState.game_over || gameState.current_turn !== 'opponent') return;
+    
+    setAiProcessing(true);
+    
+    // Wait for AI delay
+    await new Promise(resolve => setTimeout(resolve, settings.ai_delay_ms));
+    
+    try {
+      const response = await axios.post(`${API}/game/ai-turn?game_id=${gameState.id}`);
+      setGameState(response.data);
+      
+      if (response.data.current_turn === 'opponent' && !response.data.game_over) {
+        // AI plays again (special card effect)
+        playSpecialSound();
+        setTimeout(() => processAiTurn(), 500);
+      } else {
+        playCardSound();
+      }
+      
+      if (response.data.game_over) {
+        if (response.data.winner === 'player') {
+          playWinSound();
+        } else {
+          playLoseSound();
+        }
+        fetchScores();
+      }
+    } catch (error) {
+      console.error('AI turn error:', error);
+    } finally {
+      setAiProcessing(false);
+    }
+  }, [gameState, settings.ai_delay_ms, playCardSound, playSpecialSound, playWinSound, playLoseSound]);
+
+  // Watch for AI turn
+  useEffect(() => {
+    if (gameState?.current_turn === 'opponent' && !gameState.game_over && !aiProcessing) {
+      processAiTurn();
+    }
+  }, [gameState?.current_turn, gameState?.game_over, aiProcessing, processAiTurn]);
+
   const fetchScores = useCallback(async () => {
     try {
       const response = await axios.get(`${API}/scores`);
@@ -37,28 +165,39 @@ function App() {
     }
   }, []);
 
-  // Start a new game
   const startNewGame = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await axios.post(`${API}/game/new`);
+      const response = await axios.post(`${API}/game/new`, { settings });
       setGameState(response.data);
-      toast.success('Nouvelle partie commencée !');
+      toast.success(settings.tournament_mode ? `Tournoi démarré ! Première à ${settings.rounds_to_win} manches` : 'Nouvelle partie commencée !');
       fetchScores();
     } catch (error) {
       console.error('Error starting game:', error);
-      toast.error('Erreur lors du démarrage de la partie');
+      toast.error('Erreur lors du démarrage');
     } finally {
       setLoading(false);
     }
-  }, [fetchScores]);
+  }, [fetchScores, settings]);
 
-  // Play a card
+  const nextRound = useCallback(async () => {
+    if (!gameState) return;
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/game/next-round?game_id=${gameState.id}`);
+      setGameState(response.data);
+      toast.success(`Manche ${response.data.tournament_round} !`);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Erreur');
+    } finally {
+      setLoading(false);
+    }
+  }, [gameState]);
+
   const playCard = useCallback(async (card, chosenSuit = null) => {
-    if (!gameState || gameState.game_over) return;
+    if (!gameState || gameState.game_over || aiProcessing) return;
     
-    // If it's an 8 and no suit chosen, show selector
-    if (card.rank === '8' && !chosenSuit) {
+    if (card.rank === '8' && !chosenSuit && settings.rules.eight_wild) {
       setPendingCard(card);
       setShowSuitSelector(true);
       return;
@@ -73,11 +212,19 @@ function App() {
       });
       setGameState(response.data);
       
+      if (['8', '10', 'A', '7', 'J', '2'].includes(card.rank)) {
+        playSpecialSound();
+      } else {
+        playCardSound();
+      }
+      
       if (response.data.game_over) {
         if (response.data.winner === 'player') {
-          toast.success('🎉 Félicitations ! Vous avez gagné !');
+          playWinSound();
+          toast.success('🎉 Victoire !');
         } else {
-          toast.error('L\'ordinateur a gagné. Retentez votre chance !');
+          playLoseSound();
+          toast.error('L\'ordinateur a gagné');
         }
         fetchScores();
       }
@@ -89,86 +236,237 @@ function App() {
       setPendingCard(null);
       setShowSuitSelector(false);
     }
-  }, [gameState, fetchScores]);
+  }, [gameState, aiProcessing, settings.rules.eight_wild, fetchScores, playCardSound, playSpecialSound, playWinSound, playLoseSound]);
 
-  // Handle suit selection for 8s
   const handleSuitSelect = useCallback((suit) => {
     if (pendingCard) {
       playCard(pendingCard, suit);
     }
   }, [pendingCard, playCard]);
 
-  // Draw a card (force_draw allows drawing even with playable cards)
-  const drawCard = useCallback(async (forceDraw = false) => {
-    if (!gameState || gameState.game_over || loading) return;
+  const drawCard = useCallback(async () => {
+    if (!gameState || gameState.game_over || loading || aiProcessing) return;
 
     setLoading(true);
     try {
       const response = await axios.post(`${API}/game/draw`, {
         game_id: gameState.id,
-        force_draw: forceDraw
+        force_draw: true
       });
       setGameState(response.data);
+      playDrawSound();
       
       if (response.data.game_over) {
         if (response.data.winner === 'player') {
-          toast.success('🎉 Félicitations ! Vous avez gagné !');
+          playWinSound();
         } else {
-          toast.error('L\'ordinateur a gagné. Retentez votre chance !');
+          playLoseSound();
         }
         fetchScores();
       }
     } catch (error) {
-      const message = error.response?.data?.detail || 'Impossible de piocher';
-      toast.error(message);
+      toast.error(error.response?.data?.detail || 'Impossible de piocher');
     } finally {
       setLoading(false);
     }
-  }, [gameState, loading, fetchScores]);
+  }, [gameState, loading, aiProcessing, fetchScores, playDrawSound, playWinSound, playLoseSound]);
 
-  // Check if a card can be played
+  const reorderCards = useCallback(async (newOrder) => {
+    if (!gameState) return;
+    
+    // Optimistic update
+    setGameState(prev => ({ ...prev, player_hand: newOrder }));
+    
+    try {
+      await axios.post(`${API}/game/reorder`, {
+        game_id: gameState.id,
+        new_order: newOrder
+      });
+    } catch (error) {
+      console.error('Reorder error:', error);
+    }
+  }, [gameState]);
+
   const canPlayCard = useCallback((card) => {
-    if (!gameState || gameState.game_over || gameState.current_turn !== 'player') return false;
+    if (!gameState || gameState.game_over || gameState.current_turn !== 'player' || aiProcessing) return false;
     
     const topCard = gameState.top_card;
-    if (card.rank === '8') return true;
+    const pendingDraw = gameState.pending_draw_two || 0;
+    
+    if (pendingDraw > 0 && settings.rules.two_cumulative) {
+      return card.rank === '2';
+    }
+    if (card.rank === '8' && settings.rules.eight_wild) return true;
     if (card.suit === gameState.current_suit) return true;
     if (card.rank === topCard.rank) return true;
     return false;
-  }, [gameState]);
+  }, [gameState, aiProcessing, settings.rules]);
 
-  // Check if it's player's turn
   const isPlayerTurn = useCallback(() => {
-    return gameState && !gameState.game_over && gameState.current_turn === 'player';
-  }, [gameState]);
+    return gameState && !gameState.game_over && gameState.current_turn === 'player' && !aiProcessing;
+  }, [gameState, aiProcessing]);
 
-  // Initialize game on mount
+  const toggleRule = (key) => {
+    setSettings(prev => ({
+      ...prev,
+      rules: { ...prev.rules, [key]: !prev.rules[key] }
+    }));
+  };
+
   useEffect(() => {
     startNewGame();
-  }, [startNewGame]);
+  }, []);
 
   return (
     <div className="game-container">
       <Toaster 
         position="top-center" 
         richColors 
-        toastOptions={{
-          style: {
-            fontFamily: 'Nunito, sans-serif',
-            fontWeight: 700
-          }
-        }}
+        toastOptions={{ style: { fontFamily: 'Nunito, sans-serif', fontWeight: 700 } }}
       />
 
-      {/* Suit Selector Modal */}
       <SuitSelector 
         isOpen={showSuitSelector}
         onSelect={handleSuitSelect}
-        onClose={() => {
-          setShowSuitSelector(false);
-          setPendingCard(null);
-        }}
+        onClose={() => { setShowSuitSelector(false); setPendingCard(null); }}
       />
+
+      {/* Settings Modal */}
+      <AnimatePresence>
+        {showSettings && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50"
+              onClick={() => setShowSettings(false)}
+            />
+            <motion.div
+              data-testid="settings-modal"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 modal-glass max-w-lg w-full mx-4 max-h-[80vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-black text-slate-800">Paramètres</h2>
+                <button onClick={() => setShowSettings(false)} className="p-2 hover:bg-slate-100 rounded-full">
+                  <X className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+
+              {/* AI Difficulty */}
+              <div className="mb-6">
+                <h3 className="font-bold text-slate-700 mb-3">Niveau de l'IA</h3>
+                <div className="flex gap-2">
+                  {DIFFICULTY_OPTIONS.map(opt => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setSettings(p => ({ ...p, ai_difficulty: opt.value }))}
+                      className={`flex-1 py-3 px-4 rounded-xl font-bold transition-all ${
+                        settings.ai_difficulty === opt.value
+                          ? 'bg-violet-500 text-white shadow-lg'
+                          : 'bg-white border-2 border-slate-200 hover:border-violet-300'
+                      }`}
+                    >
+                      <span className="text-xl">{opt.emoji}</span>
+                      <span className="block text-sm mt-1">{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* AI Speed */}
+              <div className="mb-6">
+                <h3 className="font-bold text-slate-700 mb-3">Vitesse de l'IA</h3>
+                <div className="flex gap-2">
+                  {AI_SPEED_OPTIONS.map(opt => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setSettings(p => ({ ...p, ai_delay_ms: opt.value }))}
+                      className={`flex-1 py-2 px-4 rounded-xl font-bold transition-all ${
+                        settings.ai_delay_ms === opt.value
+                          ? 'bg-cyan-500 text-white'
+                          : 'bg-white border-2 border-slate-200 hover:border-cyan-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tournament Mode */}
+              <div className="mb-6">
+                <h3 className="font-bold text-slate-700 mb-3">Mode Tournoi</h3>
+                <div className="flex items-center gap-4">
+                  <button
+                    onClick={() => setSettings(p => ({ ...p, tournament_mode: !p.tournament_mode }))}
+                    className={`px-6 py-3 rounded-xl font-bold transition-all ${
+                      settings.tournament_mode
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-white border-2 border-slate-200'
+                    }`}
+                  >
+                    {settings.tournament_mode ? '🏆 Activé' : 'Désactivé'}
+                  </button>
+                  {settings.tournament_mode && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-slate-600">Manches:</span>
+                      {[2, 3, 5].map(n => (
+                        <button
+                          key={n}
+                          onClick={() => setSettings(p => ({ ...p, rounds_to_win: n }))}
+                          className={`w-10 h-10 rounded-lg font-bold ${
+                            settings.rounds_to_win === n
+                              ? 'bg-amber-500 text-white'
+                              : 'bg-white border-2 border-slate-200'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Rules */}
+              <div className="mb-6">
+                <h3 className="font-bold text-slate-700 mb-3">Règles Spéciales</h3>
+                <div className="space-y-2">
+                  {SPECIAL_CARDS_INFO.map(rule => (
+                    <button
+                      key={rule.key}
+                      onClick={() => toggleRule(rule.key)}
+                      className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                        settings.rules[rule.key]
+                          ? 'bg-white border-2 border-emerald-300'
+                          : 'bg-slate-100 border-2 border-transparent opacity-60'
+                      }`}
+                    >
+                      <span className="text-xl">{rule.emoji}</span>
+                      <span className={`font-bold ${rule.color}`}>{rule.card}</span>
+                      <span className="text-sm text-slate-600 flex-1 text-left">{rule.effect}</span>
+                      <span className={`text-sm font-bold ${settings.rules[rule.key] ? 'text-emerald-500' : 'text-slate-400'}`}>
+                        {settings.rules[rule.key] ? '✓' : '✗'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                onClick={() => { setShowSettings(false); startNewGame(); }}
+                className="w-full btn-playful"
+              >
+                Appliquer et Nouvelle Partie
+              </button>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Rules Modal */}
       <AnimatePresence>
@@ -183,22 +481,19 @@ function App() {
             />
             <motion.div
               data-testid="rules-modal"
-              initial={{ opacity: 0, scale: 0.8, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.8, y: 20 }}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
               className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 modal-glass max-w-md w-full mx-4"
             >
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-black text-slate-800">Règles Spéciales</h2>
-                <button 
-                  onClick={() => setShowRules(false)}
-                  className="p-2 hover:bg-slate-100 rounded-full transition-colors"
-                >
+                <h2 className="text-2xl font-black text-slate-800">Règles Actives</h2>
+                <button onClick={() => setShowRules(false)} className="p-2 hover:bg-slate-100 rounded-full">
                   <X className="w-5 h-5 text-slate-500" />
                 </button>
               </div>
               <div className="space-y-3">
-                {SPECIAL_CARDS_INFO.map((rule) => (
+                {SPECIAL_CARDS_INFO.filter(r => settings.rules[r.key]).map(rule => (
                   <div key={rule.card} className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100">
                     <span className="text-2xl">{rule.emoji}</span>
                     <div>
@@ -207,9 +502,9 @@ function App() {
                     </div>
                   </div>
                 ))}
-                <div className="mt-4 p-3 bg-violet-50 rounded-xl border border-violet-200">
+                <div className="p-3 bg-violet-50 rounded-xl border border-violet-200">
                   <p className="text-sm text-violet-700 font-medium">
-                    💡 Astuce : Vous pouvez piocher même si vous avez une carte jouable !
+                    💡 Glissez vos cartes pour les réorganiser !
                   </p>
                 </div>
               </div>
@@ -218,8 +513,16 @@ function App() {
         )}
       </AnimatePresence>
 
-      {/* HUD Layer */}
+      {/* HUD */}
       <div className="hud-layer">
+        {gameState?.settings?.tournament_mode && (
+          <div className="score-pill bg-amber-50 border-amber-200">
+            <Trophy className="w-4 h-4 text-amber-500" />
+            <span className="text-amber-700">
+              {gameState.tournament_player_wins} - {gameState.tournament_opponent_wins}
+            </span>
+          </div>
+        )}
         <div className="score-pill">
           <Trophy className="w-4 h-4 text-amber-500" />
           <span>Victoires: {scores.player_wins}</span>
@@ -228,32 +531,47 @@ function App() {
           <Monitor className="w-4 h-4 text-slate-500" />
           <span>IA: {scores.opponent_wins}</span>
         </div>
-        <motion.button
+        <button
+          onClick={() => setSoundEnabled(!soundEnabled)}
+          className="score-pill cursor-pointer hover:bg-violet-50"
+        >
+          {soundEnabled ? <Volume2 className="w-4 h-4 text-violet-500" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
+        </button>
+        <button
+          data-testid="settings-btn"
+          onClick={() => setShowSettings(true)}
+          className="score-pill cursor-pointer hover:bg-violet-50"
+        >
+          <Settings className="w-4 h-4 text-violet-500" />
+          <span>Paramètres</span>
+        </button>
+        <button
           data-testid="rules-btn"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
           onClick={() => setShowRules(true)}
-          className="score-pill cursor-pointer hover:bg-violet-50 transition-colors"
+          className="score-pill cursor-pointer hover:bg-violet-50"
         >
           <HelpCircle className="w-4 h-4 text-violet-500" />
           <span>Règles</span>
-        </motion.button>
-        <motion.button
+        </button>
+        <button
           data-testid="new-game-btn"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
           onClick={startNewGame}
           disabled={loading}
-          className="score-pill cursor-pointer hover:bg-violet-50 transition-colors"
+          className="score-pill cursor-pointer hover:bg-violet-50"
         >
           <RefreshCw className={`w-4 h-4 text-violet-500 ${loading ? 'animate-spin' : ''}`} />
           <span>Nouvelle partie</span>
-        </motion.button>
+        </button>
       </div>
 
       {/* Title */}
-      <div className="absolute top-4 left-4 z-50">
+      <div className="absolute top-4 left-4 z-40">
         <h1 className="game-title">8 Américain</h1>
+        {gameState?.settings?.tournament_mode && (
+          <p className="text-sm font-bold text-amber-600">
+            🏆 Tournoi - Manche {gameState.tournament_round}
+          </p>
+        )}
       </div>
 
       {gameState && (
@@ -266,14 +584,19 @@ function App() {
                 <span className="font-bold text-slate-700">
                   Ordinateur ({gameState.opponent_hand_count} cartes)
                 </span>
+                {aiProcessing && (
+                  <motion.span 
+                    animate={{ opacity: [1, 0.5, 1] }}
+                    transition={{ repeat: Infinity, duration: 1 }}
+                    className="text-violet-500"
+                  >
+                    🤔
+                  </motion.span>
+                )}
               </div>
               <div className="opponent-hand">
                 {Array.from({ length: gameState.opponent_hand_count }).map((_, index) => (
-                  <Card 
-                    key={`opponent-${index}`}
-                    isFaceDown={true}
-                    delay={index}
-                  />
+                  <Card key={`opponent-${index}`} isFaceDown={true} delay={index} />
                 ))}
               </div>
             </div>
@@ -285,8 +608,9 @@ function App() {
               topCard={gameState.top_card}
               currentSuit={gameState.current_suit}
               deckCount={gameState.deck_count}
-              onDrawCard={() => drawCard(true)}
+              onDrawCard={drawCard}
               canDraw={isPlayerTurn()}
+              pendingDrawTwo={gameState.pending_draw_two}
             />
           </div>
 
@@ -317,22 +641,32 @@ function App() {
             </motion.div>
           </AnimatePresence>
 
-          {/* Player Zone */}
+          {/* Player Zone with Reorderable Cards */}
           <div className="player-zone">
             <div className="flex flex-col items-center gap-2">
-              <div className="player-hand">
+              <Reorder.Group
+                axis="x"
+                values={gameState.player_hand}
+                onReorder={reorderCards}
+                className="player-hand flex"
+              >
                 {gameState.player_hand.map((card, index) => (
-                  <Card 
-                    key={`player-${card.suit}-${card.rank}-${index}`}
-                    suit={card.suit}
-                    rank={card.rank}
-                    onClick={() => playCard(card)}
-                    isPlayable={canPlayCard(card)}
-                    isInHand={true}
-                    delay={index}
-                  />
+                  <Reorder.Item
+                    key={`${card.suit}-${card.rank}`}
+                    value={card}
+                    className="cursor-grab active:cursor-grabbing"
+                  >
+                    <Card 
+                      suit={card.suit}
+                      rank={card.rank}
+                      onClick={() => playCard(card)}
+                      isPlayable={canPlayCard(card)}
+                      isInHand={true}
+                      delay={0}
+                    />
+                  </Reorder.Item>
                 ))}
-              </div>
+              </Reorder.Group>
               <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full shadow-sm">
                 <User className="w-5 h-5 text-violet-500" />
                 <span className="font-bold text-slate-700">
@@ -342,7 +676,7 @@ function App() {
             </div>
           </div>
 
-          {/* Game Over Overlay */}
+          {/* Game Over / Tournament Overlay */}
           <AnimatePresence>
             {gameState.game_over && (
               <motion.div
@@ -355,29 +689,63 @@ function App() {
                   initial={{ scale: 0.5, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.5, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 25 }}
                   className="modal-glass text-center"
                   data-testid="game-over-modal"
                 >
-                  <h2 className={`text-3xl font-black mb-4 ${
-                    gameState.winner === 'player' ? 'text-emerald-600' : 'text-rose-600'
-                  }`}>
-                    {gameState.winner === 'player' ? '🎉 Victoire !' : '😔 Défaite'}
-                  </h2>
-                  <p className="text-slate-600 mb-6">
-                    {gameState.winner === 'player' 
-                      ? 'Félicitations, vous avez gagné cette manche !' 
-                      : 'L\'ordinateur a gagné. Retentez votre chance !'}
-                  </p>
-                  <motion.button
-                    data-testid="play-again-btn"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={startNewGame}
-                    className="btn-playful"
-                  >
-                    Rejouer
-                  </motion.button>
+                  {gameState.tournament_over ? (
+                    <>
+                      <h2 className={`text-3xl font-black mb-4 ${
+                        gameState.tournament_player_wins > gameState.tournament_opponent_wins 
+                          ? 'text-amber-500' 
+                          : 'text-slate-600'
+                      }`}>
+                        {gameState.tournament_player_wins > gameState.tournament_opponent_wins 
+                          ? '🏆 Champion !' 
+                          : '😔 Tournoi Perdu'}
+                      </h2>
+                      <p className="text-2xl font-bold text-slate-700 mb-6">
+                        {gameState.tournament_player_wins} - {gameState.tournament_opponent_wins}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className={`text-3xl font-black mb-4 ${
+                        gameState.winner === 'player' ? 'text-emerald-600' : 'text-rose-600'
+                      }`}>
+                        {gameState.winner === 'player' ? '🎉 Victoire !' : '😔 Défaite'}
+                      </h2>
+                      {gameState.settings?.tournament_mode && (
+                        <p className="text-xl font-bold text-slate-600 mb-4">
+                          Score: {gameState.tournament_player_wins} - {gameState.tournament_opponent_wins}
+                        </p>
+                      )}
+                    </>
+                  )}
+                  
+                  <div className="flex gap-3 justify-center">
+                    {gameState.settings?.tournament_mode && !gameState.tournament_over ? (
+                      <motion.button
+                        data-testid="next-round-btn"
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={nextRound}
+                        className="btn-playful"
+                      >
+                        <Play className="w-5 h-5 inline mr-2" />
+                        Manche Suivante
+                      </motion.button>
+                    ) : (
+                      <motion.button
+                        data-testid="play-again-btn"
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={startNewGame}
+                        className="btn-playful"
+                      >
+                        {gameState.tournament_over ? 'Nouveau Tournoi' : 'Rejouer'}
+                      </motion.button>
+                    )}
+                  </div>
                 </motion.div>
               </motion.div>
             )}
@@ -385,7 +753,6 @@ function App() {
         </>
       )}
 
-      {/* Loading State */}
       {!gameState && (
         <div className="flex items-center justify-center h-full">
           <motion.div
