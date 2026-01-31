@@ -85,8 +85,34 @@
 }
 
 /* Card overlap */
+/* Player hand - responsive */
+.player-hand-responsive {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0 0.5rem;
+}
+
+.player-hand-responsive .card-item {
+    flex-shrink: 0;
+    cursor: grab;
+}
+
+.player-hand-responsive .card-item:active {
+    cursor: grabbing;
+}
+
+/* Adjust card sizes for many cards */
+@media (max-width: 768px) {
+    .player-hand-responsive {
+        gap: 0.15rem;
+    }
+}
+
 .player-hand > div {
-    margin-left: -1rem;
+    margin-left: -0.5rem;
     transition: all 0.3s ease;
 }
 
@@ -94,12 +120,8 @@
     margin-left: 0;
 }
 
-.player-hand:hover > div {
-    margin-left: 0.25rem;
-}
-
 .opponent-hand > div {
-    margin-left: -1.5rem;
+    margin-left: -2rem;
 }
 
 .opponent-hand > div:first-child {

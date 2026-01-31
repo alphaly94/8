@@ -50,6 +50,19 @@ Créer un jeu du 8 américain (Crazy Eights) en français.
   - Réorganisation des cartes par glisser-déposer
   - Effets sonores (avec bouton on/off)
   - Indicateur visuel "IA réfléchit..."
+- [x] **SYSTÈME DE PROFIL ET CLASSEMENT:**
+  - Création de profil avec pseudo
+  - 12 avatars personnalisables (🧙🤖👽🥷🏴‍☠️👸🤺🐱🐶🐉🦄👻)
+  - Statistiques: victoires, défaites, meilleure série, tournois gagnés
+  - Classement global des joueurs
+- [x] **DÉFIS QUOTIDIENS:**
+  - Nouveau défi chaque jour avec règles aléatoires
+  - Récompenses en points (100-250 pts)
+  - Types de défis: Sans Joker, Mode Turbo, Minimaliste, Chaos Total, Classique
+- [x] **INFRASTRUCTURE MULTIJOUEUR:**
+  - API WebSocket pour temps réel
+  - Système de salons (création/rejoindre)
+  - Base pour le mode multijoueur en ligne
 
 ## Backlog P0/P1/P2
 
