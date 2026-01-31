@@ -1,34 +1,270 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* Game container */
+.game-container {
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1rem;
+    background: linear-gradient(135deg, #FDFBF7 0%, #F1F5F9 100%);
+    overflow: hidden;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
+@media (min-width: 768px) {
+    .game-container {
+        padding: 2rem;
     }
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
+/* Background pattern */
+.game-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Zone styles */
+.opponent-zone {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 15vh;
+    position: relative;
+    z-index: 10;
+}
+
+.play-zone {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+    position: relative;
+    z-index: 10;
+}
+
+.player-zone {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    min-height: 20vh;
+    padding-bottom: 1rem;
+    position: relative;
+    z-index: 10;
+}
+
+/* Hand container */
+.hand-container {
+    display: flex;
+    justify-content: center;
+    perspective: 1000px;
+}
+
+.player-hand {
+    display: flex;
+    justify-content: center;
+    margin-left: 3rem;
+}
+
+.opponent-hand {
+    display: flex;
+    justify-content: center;
+    margin-left: 3rem;
+}
+
+/* Card overlap */
+.player-hand > div {
+    margin-left: -2.5rem;
+    transition: all 0.3s ease;
+}
+
+.player-hand > div:first-child {
+    margin-left: 0;
+}
+
+.player-hand:hover > div {
+    margin-left: -1rem;
+}
+
+.opponent-hand > div {
+    margin-left: -3rem;
+}
+
+.opponent-hand > div:first-child {
+    margin-left: 0;
+}
+
+/* HUD */
+.hud-layer {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    z-index: 50;
+}
+
+/* Message bar */
+.message-bar {
+    position: absolute;
+    bottom: 25vh;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+}
+
+/* Score pill */
+.score-pill {
+    padding: 0.5rem 1rem;
+    background: white;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border: 1px solid #E2E8F0;
+    font-weight: 700;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+/* Playful button */
+.btn-playful {
+    padding: 0.75rem 2rem;
+    border-radius: 9999px;
+    font-weight: 900;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: #8B5CF6;
+    color: white;
+    box-shadow: 0 6px 0 0 #6D28D9;
+    border: none;
+    cursor: pointer;
+    transition: all 0.1s ease;
+}
+
+.btn-playful:hover {
+    background: #A78BFA;
+}
+
+.btn-playful:active {
+    box-shadow: none;
+    transform: translateY(6px);
+}
+
+/* Deck and discard pile area */
+.pile-area {
+    display: flex;
+    gap: 3rem;
+    align-items: center;
+}
+
+.pile-container {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 0.5rem;
+}
+
+.pile-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #64748B;
+}
+
+/* Modal glass effect */
+.modal-glass {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border-radius: 1.5rem;
+    padding: 2rem;
+}
+
+/* Suit selector button */
+.suit-btn {
+    width: 4rem;
+    height: 4rem;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+    font-size: 2rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 2px solid transparent;
+    background: white;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-.App-link {
-    color: #61dafb;
+.suit-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
+.suit-btn.hearts:hover {
+    border-color: #F43F5E;
+    background: #FFF1F2;
+}
+
+.suit-btn.diamonds:hover {
+    border-color: #F43F5E;
+    background: #FFF1F2;
+}
+
+.suit-btn.clubs:hover {
+    border-color: #1E293B;
+    background: #F1F5F9;
+}
+
+.suit-btn.spades:hover {
+    border-color: #1E293B;
+    background: #F1F5F9;
+}
+
+/* Title styles */
+.game-title {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, #8B5CF6, #EC4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+@media (min-width: 768px) {
+    .game-title {
+        font-size: 2rem;
     }
-    to {
-        transform: rotate(360deg);
-    }
+}
+
+/* Current suit indicator */
+.current-suit-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: white;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border: 2px solid #8B5CF6;
 }
